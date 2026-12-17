@@ -1,0 +1,931 @@
+{
+  "name": "submarine",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rov-mission-alert",
+        "options": {}
+      },
+      "id": "6f84c4c4-c110-4af6-81c8-e6f472d913bb",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -560,
+        0
+      ],
+      "webhookId": "f9bc080c-44b5-494e-8e4a-4d145006f4f4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c063f63c-e4db-420d-97f9-be2d221cd543",
+              "name": "mission_id",
+              "value": "={{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c6302ef1-6ef7-4069-8615-459f4dfeb821",
+              "name": "sector",
+              "value": "={{ $json.body.sector }}",
+              "type": "string"
+            },
+            {
+              "id": "4ff5ea07-f951-46bc-9c59-eaf5fde87fcc",
+              "name": "depth",
+              "value": "={{ $json.body.depth }}",
+              "type": "string"
+            },
+            {
+              "id": "df134892-7301-48d1-8749-7434d213b66d",
+              "name": "cable_km",
+              "value": "={{ $json.body.cable_km }}",
+              "type": "string"
+            },
+            {
+              "id": "6c24e6a6-13d2-42ce-8720-7b1b772d3615",
+              "name": "pressure",
+              "value": "={{ $json.body.pressure }}",
+              "type": "string"
+            },
+            {
+              "id": "59d81c51-8118-4981-9d37-5d4edb7d562c",
+              "name": "coral_sanctuary",
+              "value": "={{ $json.body.coral_sanctuary }}",
+              "type": "string"
+            },
+            {
+              "id": "25f557dd-6805-4c80-95f7-f4cc56e2e99e",
+              "name": "shipping_lane",
+              "value": "={{ $json.body.shipping_lane }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b626e7dc-a225-4268-9fb6-742eec39877c",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -336,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an underwater cable fault analyst.\n\nAnalyze the incoming sensor alert.\n\nSector: {{ $json.sector }}\nDepth: {{ $json.depth }} meters\nCable marker: {{ $json.cable_km }} km\nPressure: {{ $json.pressure }} bar\n\nReturn:\n1. Fault summary\n2. Sector\n3. Depth\n4. Cable marker\n5. Pressure\n6. Recommended next action\n\nDo not invent missing sensor readings.\n",
+        "options": {}
+      },
+      "id": "bf7a2af1-9e86-4411-a7a0-25602bad833f",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -112,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "9956c1c7-17f4-4149-ab53-2bade3e868f2",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        208
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oLjGlh8gTet000f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0705ebf6-3d30-4673-ae09-a574c3d161ab",
+              "leftValue": "={{ $json.coral_sanctuary || $json.shipping_lane }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e5d0a1a5-b517-4d39-a0f1-2e14fd712052",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a94f5e41-5156-4d9a-a8b7-3225f8ea4cd8",
+              "name": "mission_status",
+              "value": "ABORTED – RESTRICTED ZONE.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d9f3cfad-11b6-4b48-b433-4a95587358e8",
+      "name": "Edit Fields1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        464,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ...$('Edit Fields').first().json,\n    fault_analysis: $json.output,\n    current_speed: 1.2,\n    direction: \"North-East\"\n  }\n}];"
+      },
+      "id": "e7f2e6a6-aec2-403e-bbb6-83b28a6e59ec",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ...$json,\n    rov_id: \"ROV-01\",\n    battery: 90,\n    return_reserve: 40,\n    tether: \"Safe\"\n  }\n}];"
+      },
+      "id": "f507c83e-0f71-4084-bf81-498e7398a7e2",
+      "name": "Code in JavaScript1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ...$json,\n    ship: \"Ocean Guardian\",\n    distance_km: 12,\n    position: \"North-East\"\n  }\n}];\n"
+      },
+      "id": "2dc7835f-996a-44dd-88f4-397412ed7e76",
+      "name": "Code in JavaScript2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an underwater ROV mission planner.\n\nAnalyze the fault alert and telemetry.\n\nFault: {{ JSON.stringify($json) }}\n\nCreate a mission plan containing:\n\nselected_rov\ndescent_path\nrepair_window_hours\nrisk_level\ndescent_angle_deg\nsupport_ship_position\nreturn_battery_percent\n\nReturn valid JSON only.\n\nDo not assume unsafe telemetry is safe.\nUse a Structured Output Parser if available in your AI Agent configuration, with the fields above and appropriate types.\n\nReturn all seven required fields.\nFollow the JSON schema exactly.\nDo not include Markdown formatting or explanations outside the JSON.\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "dd0924dd-2218-4648-b7d2-af2f4554d8c7",
+      "name": "AI Agent1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        912,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "138affd4-ebcc-4dfb-8514-4cc03d60bc87",
+      "name": "Google Gemini Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        304
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oLjGlh8gTet000f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"selected_rov\": {\n      \"type\": \"string\"\n    },\n    \"descent_path\": {\n      \"type\": \"string\"\n    },\n    \"repair_window_hours\": {\n      \"type\": \"number\"\n    },\n    \"risk_level\": {\n      \"type\": \"string\",\n      \"enum\": [\"Low\", \"Medium\", \"High\"]\n    },\n    \"descent_angle_deg\": {\n      \"type\": \"number\"\n    },\n    \"support_ship_position\": {\n      \"type\": \"string\"\n    },\n    \"return_battery_percent\": {\n      \"type\": \"number\"\n    }\n  },\n  \"required\": [\n    \"selected_rov\",\n    \"descent_path\",\n    \"repair_window_hours\",\n    \"risk_level\",\n    \"descent_angle_deg\",\n    \"support_ship_position\",\n    \"return_battery_percent\"\n  ]\n}\n"
+      },
+      "id": "abb32b1c-7bc2-440d-8a64-8a8dc2606cc6",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1056,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Code in JavaScript2').first().json;\nconst plan = $json.output || {};\nconst prevRetry = $('Code in JavaScript4').isExecuted\n  ? Number($('Code in JavaScript4').last().json.retry_count || 0)\n  : 0;\n\nconst data = { ...ctx, ...plan, retry_count: prevRetry };\ndelete data.output;\n\nconst problems = [];\n\nif (Number(data.current_speed) > 1.5) {\n  problems.push(\"Strong ocean current\");\n}\n\nif (data.tether !== \"Safe\") {\n  problems.push(\"Tether entanglement risk\");\n}\n\nif (Number(data.return_reserve) < 30) {\n  problems.push(\"Insufficient return battery reserve\");\n}\n\nif (Number(data.return_battery_percent) < 30) {\n  problems.push(\"Planned return battery too low\");\n}\n\nreturn [{\n  json: {\n    ...data,\n    critic_status: problems.length > 0 ? \"UNSAFE\" : \"SAFE\",\n    critic_feedback: problems.length > 0\n      ? problems.join(\", \")\n      : \"All safety checks passed\"\n  }\n}];\n"
+      },
+      "id": "123cf95a-e4ce-47f3-8fc7-6db462162cac",
+      "name": "Code in JavaScript3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "dce819bc-14d2-4872-bc80-01ec2588e3fe",
+              "leftValue": "={{ $json.critic_status }}",
+              "rightValue": "= UNSAFE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "59a457f0-4952-403f-a0f7-0a064a0fbf10",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1472,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const retry = Number($json.retry_count || 0) + 1;\n\nreturn [{\n  json: {\n    ...$json,\n    retry_count: retry\n  }\n}];\n"
+      },
+      "id": "b9974bbb-21d7-444b-ab7f-48f3ec84ec4d",
+      "name": "Code in JavaScript4",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "97bea5f3-3cd1-4ff0-9316-43ceb0454fe7",
+              "leftValue": "={{ $json.retry_count }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3985c4fe-c6e2-4952-86f9-eb3501a6d6de",
+      "name": "If2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1920,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "48990615-0c1f-4d8b-8ee0-416ef6c1ddfa",
+              "name": "final_status",
+              "value": "MISSION ON HOLD",
+              "type": "string"
+            },
+            {
+              "id": "f114b00c-32b1-483f-9392-f1fbace57859",
+              "name": "approval_status",
+              "value": "NOT_REQUIRED",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5474b261-cd6e-412f-bc9d-c0fdaf6024a8",
+      "name": "Edit Fields3",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "33228ccc-50f6-4f05-aba3-dd79e7dffb6a",
+              "leftValue": "={{ $json.risk_level === \"High\" || Number($json.depth) > 1200 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f179177c-3669-4d50-ba9d-6659547d4677",
+      "name": "If3",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1696,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "meenumahimasubramanian26@gmail.com",
+        "subject": "ROV Mission Approval Required",
+        "message": "=A deep-sea ROV mission requires your approval.\n\nSector: {{ $json.sector }}\nDepth: {{ $json.depth }}\nRisk: {{ $json.risk_level }}\n\nMission Plan:\n{{ JSON.stringify($json) }}\n\nPlease review before dispatch",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "25ccca59-3bc2-4ac8-ace5-bb186e4c0bdb",
+      "name": "Send message and wait for response",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1968,
+        304
+      ],
+      "webhookId": "72a5e1b5-42b3-49bb-88cf-d76cf4edaf92",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "u4vPz9SULR77HVh3",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "cb72246c-d1d0-4962-b47d-3be447385119",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "714448aa-8d39-4092-8530-f6bd896312f9",
+      "name": "If4",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2192,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a19dfad-67a6-48c5-aa38-621823aaea19",
+              "name": "approval_status",
+              "value": "APPROVED",
+              "type": "string"
+            },
+            {
+              "id": "d37ee398-3d0f-43ee-b081-1a6d89dba8fe",
+              "name": "final_status",
+              "value": "APPROVED FOR DISPATCH",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "2dbf598d-a33c-4e0a-9ee5-5a31a4e0d032",
+      "name": "Edit Fields2",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2416,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "EMYjjPrcj8Zz6Nt1",
+          "mode": "list",
+          "cachedResultName": "ROV_Mission_History",
+          "cachedResultUrl": "/projects/SGTrHOdX6Bn4JS2d/datatables/EMYjjPrcj8Zz6Nt1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mission_id": "={{ $('Code in JavaScript3').item.json.mission_id }}",
+            "sector": "={{ $('Code in JavaScript3').item.json.sector }}",
+            "depth": "={{ Number($('Code in JavaScript3').item.json.depth) }}",
+            "current_speed": "={{ Number($('Code in JavaScript3').item.json.current_speed) }}",
+            "mission_plan": "={{ $('Code in JavaScript3').item.json.descent_path }}",
+            "critic_status": "={{ $('Code in JavaScript3').item.json.critic_status }}",
+            "retry_count": "={{ Number($('Code in JavaScript3').item.json.retry_count) }}",
+            "approval_status": "={{ $json.approval_status }}",
+            "final_status": "={{ $json.final_status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "mission_id",
+              "displayName": "mission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sector",
+              "displayName": "sector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "depth",
+              "displayName": "depth",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "current_speed",
+              "displayName": "current_speed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mission_plan",
+              "displayName": "mission_plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "critic_status",
+              "displayName": "critic_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "retry_count",
+              "displayName": "retry_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "final_status",
+              "displayName": "final_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3d88ab35-d6c0-43ef-842f-50f896ad154e",
+      "name": "Insert row",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1c3d5ae-a714-4ff8-a01e-9063c90a6217",
+              "name": "approval_status",
+              "value": "REJECTED",
+              "type": "string"
+            },
+            {
+              "id": "060e5923-7884-42d4-9241-83493b8042d5",
+              "name": "final_status",
+              "value": "MISSION REJECTED",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7c6ae81e-8d89-47ec-a675-55c080435346",
+      "name": "Edit Fields4",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2416,
+        512
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "If4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If4": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields4": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "ee9e378e-f3cf-4087-b3ea-305da7d1e7ab",
+  "meta": {
+    "instanceId": "e71cfe7755fa37c0774d2d3a21ad343a0881cda1b2d0e540eeef6068e2f69d84"
+  },
+  "nodeGroups": [],
+  "id": "amhyAXOkd6P2rvqm",
+  "tags": []
+}
